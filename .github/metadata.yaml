@@ -1,0 +1,11 @@
+# .github/metadata.yaml
+description: "An IMAP4rev1 client over a pluggable transport, with a command restriction; a Network.framework TLS transport on Apple platforms."
+topics:
+  - imap
+  - email
+  - client
+homepage: "https://rule.codes"
+readme:
+  family: E
+platforms: apple,linux,windows
+layer: compositions
