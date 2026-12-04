@@ -1,4 +1,4 @@
-#if canImport(Network)
+#if Network && canImport(Network)
     import ASCII
     public import Byte
     public import IMAP

@@ -21,6 +21,9 @@ let package = Package(
             targets: ["IMAP Network"]
         ),
     ],
+    traits: [
+        .trait(name: "Network")
+    ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3501", branch: "main", traits: ["Coder"]),

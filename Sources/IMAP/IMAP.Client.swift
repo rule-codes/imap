@@ -109,7 +109,8 @@ extension IMAP.Client {
         busy = true
         defer { busy = false }
         counter += 1
-        let tag = IETF.RFC.`3501`.Tag(rawValue: "A\(counter)")
+        let name = "A\(counter)"
+        let tag = IETF.RFC.`3501`.Tag(rawValue: name)
         let line: [Byte]
         do throws(IETF.RFC.`3501`.Command.Error) {
             line = try [Byte](command, tag: tag)
@@ -134,7 +135,7 @@ extension IMAP.Client {
                 return IMAP.Reply(data: data, completion: condition)
 
             case .tagged, .continuation:
-                throw .malformed("unexpected response while waiting for \(tag.rawValue)")
+                throw .malformed("unexpected response while waiting for \(name)")
             }
         }
     }

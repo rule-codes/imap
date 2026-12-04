@@ -1,4 +1,4 @@
-#if canImport(Network)
+#if Network && canImport(Network)
     public import IMAP
 
     extension IMAP {

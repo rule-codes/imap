@@ -1,4 +1,4 @@
-#if canImport(Network)
+#if Network && canImport(Network)
     import IMAP
     import IMAP_Network
     import RFC_3986
