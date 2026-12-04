@@ -42,6 +42,7 @@
             switch result {
             case .success:
                 return IMAP.Network.Connection(connection: connection)
+
             case .failure(let error):
                 connection.cancel()
                 throw error

@@ -89,8 +89,10 @@ extension IMAP.Client {
         switch try await response() {
         case .untagged(.condition(let condition)) where condition.status == .ok || condition.status == .preauth:
             return condition
+
         case .untagged(.condition(let condition)):
             throw .failed(condition)
+
         default:
             throw .malformed("expected a greeting")
         }
@@ -123,11 +125,14 @@ extension IMAP.Client {
             case .untagged(.condition(let condition)) where condition.status == .bye && command.kind != .logout:
                 await connection.close()
                 throw .failed(condition)
+
             case .untagged(let item):
                 data.append(item)
+
             case .tagged(let received, let condition) where received == tag:
                 guard condition.status == .ok else { throw .failed(condition) }
                 return IMAP.Reply(data: data, completion: condition)
+
             case .tagged, .continuation:
                 throw .malformed("unexpected response while waiting for \(tag.rawValue)")
             }
