@@ -1,7 +1,7 @@
 #if Network && canImport(Network)
     import IMAP
     import IMAP_Network
-    import RFC_3986
+    import IETF_RFC_3986
     import Testing
 
     extension IMAP.Network.Connection {

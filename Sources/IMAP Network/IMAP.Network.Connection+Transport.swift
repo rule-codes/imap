@@ -2,7 +2,7 @@
     import ASCII
     public import Byte
     public import IMAP
-    public import RFC_3986
+    public import IETF_RFC_3986
     import Dispatch
     import Foundation
     import Network

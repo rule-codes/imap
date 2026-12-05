@@ -1,4 +1,4 @@
-public import RFC_3501
+public import IETF_RFC_3501
 
 extension IMAP {
 
