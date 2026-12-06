@@ -1,6 +1,6 @@
 import Byte
-import IMAP
 import IETF_RFC_3501
+import IMAP
 import Synchronization
 import Testing
 
