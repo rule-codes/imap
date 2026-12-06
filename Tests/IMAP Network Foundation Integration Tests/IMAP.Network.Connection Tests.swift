@@ -1,6 +1,6 @@
 #if Network && canImport(Network)
     import IMAP
-    import IMAP_Network
+    import IMAP_Network_Foundation_Integration
     import IETF_RFC_3986
     import Testing
 

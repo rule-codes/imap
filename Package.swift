@@ -17,8 +17,8 @@ let package = Package(
             targets: ["IMAP"]
         ),
         .library(
-            name: "IMAP Network",
-            targets: ["IMAP Network"]
+            name: "IMAP Network Foundation Integration",
+            targets: ["IMAP Network Foundation Integration"]
         ),
     ],
     traits: [
@@ -39,7 +39,7 @@ let package = Package(
             ]
         ),
         .target(
-            name: "IMAP Network",
+            name: "IMAP Network Foundation Integration",
             dependencies: [
                 .target(name: "IMAP"),
                 .product(name: "ASCII", package: "ascii"),
@@ -56,10 +56,10 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "IMAP Network Tests",
+            name: "IMAP Network Foundation Integration Tests",
             dependencies: [
                 .target(name: "IMAP"),
-                .target(name: "IMAP Network"),
+                .target(name: "IMAP Network Foundation Integration"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
             ]
         ),

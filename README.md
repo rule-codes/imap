@@ -1,6 +1,6 @@
 # imap
 
-Use this package when you want to read mail from an IMAP server: log in, list and examine mailboxes, search, and fetch messages. Start from `IMAP.Client`, given a transport. On Apple platforms use `IMAP.Network.Connection` from the `IMAP Network` product, with the trait `Network` on. Elsewhere, write your own `IMAP.Transport`. If you only need the IMAP4rev1 commands and responses as values, without a session, use swift-rfc-3501.
+Use this package when you want to read mail from an IMAP server: log in, list and examine mailboxes, search, and fetch messages. Start from `IMAP.Client`, given a transport. On Apple platforms use `IMAP.Network.Connection` from the `IMAP Network Foundation Integration` product, with the trait `Network` on. Elsewhere, write your own `IMAP.Transport`. If you only need the IMAP4rev1 commands and responses as values, without a session, use swift-rfc-3501.
 
 ## Laws
 
