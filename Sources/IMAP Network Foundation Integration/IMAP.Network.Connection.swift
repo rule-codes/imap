@@ -4,7 +4,7 @@
 
     extension IMAP.Network {
 
-        public struct Connection: Sendable {
+        @frozen public struct Connection: Sendable {
 
             let connection: NWConnection
         }

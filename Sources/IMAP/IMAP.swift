@@ -1,1 +1,1 @@
-public enum IMAP {}
+@frozen public enum IMAP {}

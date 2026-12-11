@@ -2,7 +2,7 @@ public import IETF_RFC_3501
 
 extension IMAP {
 
-    public enum Error: Swift.Error, Sendable, Equatable {
+    @frozen public enum Error: Swift.Error, Sendable, Equatable {
 
         case refused(IETF.RFC.`3501`.Command.Kind)
 
