@@ -20,12 +20,17 @@ let package = Package(
             name: "IMAP Network Foundation Integration",
             targets: ["IMAP Network Foundation Integration"]
         ),
+        .library(
+            name: "IMAP Test Support",
+            targets: ["IMAP Test Support"]
+        ),
     ],
     traits: [
         .trait(name: "Network")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3501", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
@@ -34,6 +39,15 @@ let package = Package(
         .target(
             name: "IMAP",
             dependencies: [
+                .product(name: "Byte", package: "byte"),
+                .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+                .product(name: "Interface", package: "interface"),
+            ]
+        ),
+        .target(
+            name: "IMAP Test Support",
+            dependencies: [
+                .target(name: "IMAP"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
             ]
@@ -53,6 +67,17 @@ let package = Package(
                 .target(name: "IMAP"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+            ]
+        ),
+        .testTarget(
+            name: "IMAP Test Support Tests",
+            dependencies: [
+                .target(name: "IMAP"),
+                .target(name: "IMAP Test Support"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "Interface Test Support", package: "interface"),
             ]
         ),
         .testTarget(

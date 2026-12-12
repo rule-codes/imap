@@ -42,7 +42,7 @@ struct `IMAP.Client Tests` {
                 "* 1 FETCH (UID 4 BODY[] {7}\r\nSubject",
                 ")\r\nA4 OK done\r\n",
             ])
-            let client = IMAP.Client(connection: script)
+            let client = IMAP.Client(over: script)
 
             #expect(try await client.greeting().status == .ok)
             try await client.login(user: "me@example.com", password: "abcd-efgh")
@@ -65,7 +65,7 @@ struct `IMAP.Client Tests` {
         @Test
         func `a refused command never reaches the transport`() async {
             let script = Script([])
-            let client = IMAP.Client(connection: script, allowed: [.search])
+            let client = IMAP.Client(over: script, allowed: [.search])
 
             await #expect(throws: IMAP.Error.refused(.login)) {
                 try await client.login(user: "u", password: "p")
@@ -76,7 +76,7 @@ struct `IMAP.Client Tests` {
         @Test
         func `read only rejects non peek fetch before any bytes are sent`() async {
             let script = Script([])
-            let client = IMAP.Client(connection: script, readOnly: true)
+            let client = IMAP.Client(over: script, readOnly: true)
             await #expect(throws: IMAP.Error.refused(.fetch)) {
                 _ = try await client.fetch(IETF.RFC.`3501`.SequenceSet([1]), [.body(.whole, peek: false)])
             }
@@ -85,15 +85,15 @@ struct `IMAP.Client Tests` {
 
         @Test
         func `server shutdown aborts an exchange`() async {
-            let client = IMAP.Client(connection: Script(["* BYE closing\r\n"]))
+            let client = IMAP.Client(over: Script(["* BYE closing\r\n"]))
             await #expect(throws: IMAP.Error.failed(.init(status: .bye, code: nil, text: "closing"))) {
-                _ = try await client.send(.noop)
+                _ = try await client.examine(.inbox)
             }
         }
 
         @Test
         func `a NO completion is an error`() async {
-            let client = IMAP.Client(connection: Script(["A1 NO [AUTHENTICATIONFAILED] wrong\r\n"]))
+            let client = IMAP.Client(over: Script(["A1 NO [AUTHENTICATIONFAILED] wrong\r\n"]))
 
             await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .other("AUTHENTICATIONFAILED"), text: "wrong"))) {
                 try await client.login(user: "u", password: "p")
@@ -106,7 +106,7 @@ struct `IMAP.Client Tests` {
 
         @Test
         func `a closed connection is an error`() async {
-            let client = IMAP.Client(connection: Script(["* OK ready\r\n"]))
+            let client = IMAP.Client(over: Script(["* OK ready\r\n"]))
 
             await #expect(throws: IMAP.Error.closed) {
                 _ = try await client.greeting()
@@ -117,7 +117,7 @@ struct `IMAP.Client Tests` {
         @Test
         func `an unquotable value is refused before sending`() async {
             let script = Script([])
-            let client = IMAP.Client(connection: script)
+            let client = IMAP.Client(over: script)
 
             await #expect(throws: IMAP.Error.unquotable("café")) {
                 _ = try await client.search([.subject("café")])
@@ -128,7 +128,7 @@ struct `IMAP.Client Tests` {
         @Test
         func `a BYE greeting is an error`() async {
             await #expect(throws: IMAP.Error.failed(.init(status: .bye, code: nil, text: "busy"))) {
-                _ = try await IMAP.Client(connection: Script(["* BYE busy\r\n"])).greeting()
+                _ = try await IMAP.Client(over: Script(["* BYE busy\r\n"])).greeting()
             }
         }
     }
