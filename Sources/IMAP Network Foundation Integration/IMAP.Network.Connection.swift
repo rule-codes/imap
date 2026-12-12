@@ -1,6 +1,6 @@
 #if Network && canImport(Network)
     public import IMAP
-    import Network
+    public import Network
 
     extension IMAP.Network {
 
