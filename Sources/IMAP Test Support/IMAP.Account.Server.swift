@@ -5,14 +5,10 @@ import Synchronization
 
 extension IMAP.Account {
     final class Server: Sendable {
-        struct State {
-            var authenticated = false
-            var examined: Int?
-            var out = false
-        }
-
         let account: IMAP.Account
 
+        // swift-linter:disable:next lock without reason
+        // REASON: the scripted transport answers each command in a synchronous call that records and replays bytes; no await inside.
         let state: Mutex<State>
 
         init(_ account: IMAP.Account) {

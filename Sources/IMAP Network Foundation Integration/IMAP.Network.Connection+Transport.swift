@@ -20,7 +20,7 @@
             DispatchQueue.global().asyncAfter(deadline: .now() + 60, execute: deadline)
             defer { deadline.cancel() }
             let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<Void, IMAP.Error>, Never>) in
-                let resumed = Mutex(false)
+                let resumed = Atomic(false)
                 connection.stateUpdateHandler = { state in
                     let outcome: Result<Void, IMAP.Error>? =
                         switch state {
@@ -29,12 +29,7 @@
                         case .cancelled: .failure(.closed)
                         default: nil
                         }
-                    guard let outcome,
-                        resumed.withLock({ value in
-                            defer { value = true }
-                            return !value
-                        })
-                    else { return }
+                    guard let outcome, !resumed.exchange(true, ordering: .acquiringAndReleasing) else { return }
                     continuation.resume(returning: outcome)
                 }
                 connection.start(queue: DispatchQueue(label: "imap.network.connection"))
