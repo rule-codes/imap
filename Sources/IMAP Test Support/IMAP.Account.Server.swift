@@ -7,8 +7,7 @@ extension IMAP.Account {
     final class Server: Sendable {
         let account: IMAP.Account
 
-        // swift-linter:disable:next lock without reason
-        // REASON: the scripted transport answers each command in a synchronous call that records and replays bytes; no await inside.
+        // SAFETY: the scripted transport answers each command in a synchronous call that records and replays bytes; no await inside.
         let state: Mutex<State>
 
         init(_ account: IMAP.Account) {
