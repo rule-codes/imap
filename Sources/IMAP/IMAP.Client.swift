@@ -29,9 +29,9 @@ extension IMAP.Client {
     public init(
         over connection: some IMAP.Transport,
         allowed: Set<IETF.RFC.`3501`.Command.Kind> = Set(IETF.RFC.`3501`.Command.Kind.allCases),
-        readOnly: Bool = false
+        access: IMAP.Access = .full
     ) {
-        let session = IMAP.Session(connection: connection, allowed: allowed, readOnly: readOnly)
+        let session = IMAP.Session(connection: connection, allowed: allowed, readOnly: access == .readOnly)
         self.init(
             greeting: { _ throws(IMAP.Error) in try await session.greeting() },
             login: { input throws(IMAP.Error) in try await session.login(user: input.user, password: input.password) },

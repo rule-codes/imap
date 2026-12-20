@@ -34,8 +34,8 @@
         @Test
         func `Client from a connection`() {
             let allowed = Set(IETF.RFC.`3501`.Command.Kind.allCases)
-            Self.record("IMAP.Client.init(over:allowed:readOnly:)", expected: 1) {
-                Benchmark.consume(IMAP.Client(over: Silent(), allowed: allowed, readOnly: true))
+            Self.record("IMAP.Client.init(over:allowed:access:)", expected: 1) {
+                Benchmark.consume(IMAP.Client(over: Silent(), allowed: allowed, access: .readOnly))
             }
         }
 

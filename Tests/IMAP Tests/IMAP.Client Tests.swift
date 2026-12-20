@@ -76,7 +76,7 @@ struct `IMAP.Client Tests` {
         @Test
         func `read only rejects non peek fetch before any bytes are sent`() async {
             let script = Script([])
-            let client = IMAP.Client(over: script, readOnly: true)
+            let client = IMAP.Client(over: script, access: .readOnly)
             await #expect(throws: IMAP.Error.refused(.fetch)) {
                 _ = try await client.fetch(IETF.RFC.`3501`.SequenceSet([1]), [.body(.whole, peek: false)])
             }
