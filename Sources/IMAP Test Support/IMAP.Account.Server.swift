@@ -181,9 +181,9 @@ extension IMAP.Account.Server {
         case .header(let name, let value): field(name, of: message.raw, contains: value)
         case .body(let value): text(section(.text, of: message.raw), contains: value)
         case .text(let value): text(message.raw, contains: value)
-        case .since(let date): day(message.internalDate).map { $0 >= day(date) } ?? false
-        case .before(let date): day(message.internalDate).map { $0 < day(date) } ?? false
-        case .on(let date): day(message.internalDate).map { $0 == day(date) } ?? false
+        case .since(let date): day(message.internalDate) >= day(date)
+        case .before(let date): day(message.internalDate) < day(date)
+        case .on(let date): day(message.internalDate) == day(date)
         case .uid(let set): contains(set, message.uid, largest: largest)
         case .larger(let size): message.raw.count > Int(size)
         case .smaller(let size): message.raw.count < Int(size)
@@ -237,13 +237,8 @@ extension IMAP.Account.Server {
         }
     }
 
-    static func day(_ internalDate: String) -> Int? {
-        let date = internalDate.drop { $0 == " " }.prefix { $0 != " " }
-        let parts = date.split(separator: "-")
-        guard parts.count == 3, let day = Int(parts[0]), let year = Int(parts[2]),
-            let month = IETF.RFC.`3501`.Date.Month.allCases.first(where: { $0.abbreviation.lowercased() == parts[1].lowercased() })
-        else { return nil }
-        return year * 10_000 + number(month) * 100 + day
+    static func day(_ internalDate: IETF.RFC.`3501`.Date.Time) -> Int {
+        day(internalDate.date)
     }
 
     static func day(_ date: IETF.RFC.`3501`.Date) -> Int {

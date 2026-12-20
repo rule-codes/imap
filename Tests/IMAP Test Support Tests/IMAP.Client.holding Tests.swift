@@ -11,7 +11,8 @@ struct `IMAP.Client.holding Tests` {
 
     static func message(_ uid: UInt32, _ date: String, from: String, subject: String, body: String = "Hello.") -> IMAP.Account.Message {
         let raw = "Message-ID: <\(uid)@example.com>\r\nFrom: \(from)\r\nSubject: \(subject)\r\n folded\r\nTo: me@example.com\r\n\r\n\(body)\r\n"
-        return IMAP.Account.Message(uid: uid, internalDate: date, raw: [Byte](utf8: raw))
+        guard let time = IETF.RFC.`3501`.Date.Time(parsing: date) else { preconditionFailure("invalid date-time \(date)") }
+        return IMAP.Account.Message(uid: uid, internalDate: time, raw: [Byte](utf8: raw))
     }
 
     static let account = IMAP.Account(
@@ -56,7 +57,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(
                 fetched.first?.items == [
                     .uid(5),
-                    .internalDate(" 8-Oct-2026 23:30:00 -0100"),
+                    .internalDate(IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100")!),
                     .body(.headerFields(["SUBJECT"]), origin: nil, data: [Byte](utf8: "Subject: Statement\r\n folded\r\n\r\n")),
                 ]
             )
