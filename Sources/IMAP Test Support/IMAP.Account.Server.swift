@@ -1,5 +1,3 @@
-import Byte
-import IETF_RFC_3501
 import IMAP
 import Synchronization
 

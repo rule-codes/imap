@@ -1,4 +1,3 @@
-public import Byte
 public import IMAP
 
 extension IMAP.Account {

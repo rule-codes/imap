@@ -47,18 +47,16 @@ let package = Package(
         .target(
             name: "IMAP Test Support",
             dependencies: [
-                .target(name: "IMAP"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+                .target(name: "IMAP")
             ]
         ),
         .target(
             name: "IMAP Network Foundation Integration",
             dependencies: [
                 .target(name: "IMAP"),
-                .product(name: "ASCII", package: "ascii"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "ASCII", package: "ascii", condition: .when(traits: ["Network"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Network"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Network"])),
             ]
         ),
         .testTarget(

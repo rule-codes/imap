@@ -1,4 +1,3 @@
-public import IETF_RFC_3501
 public import IMAP
 
 extension IMAP {
