@@ -39,7 +39,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Reply from data and a completion`() {
             let data: [IETF.RFC.`3501`.Response.Data] = []
             let completion = IETF.RFC.`3501`.Response.Condition(status: .ok, code: nil, text: "done")
