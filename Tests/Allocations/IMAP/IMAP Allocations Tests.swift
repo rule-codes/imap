@@ -16,6 +16,7 @@
         }
 
         final class Answer: IMAP.Transport {
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let pending = Mutex<[Byte]?>(nil)
 
             func send(_ bytes: [Byte]) async throws(IMAP.Error) {

@@ -9,6 +9,7 @@ struct `IMAP.Client Tests` {
 
     final class Script: IMAP.Transport {
 
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let state: Mutex<(replies: [[Byte]], sent: [String])>
 
         init(_ replies: [String]) {
