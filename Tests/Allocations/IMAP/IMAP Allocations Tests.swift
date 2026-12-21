@@ -31,7 +31,7 @@
             func close() async {}
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client from a connection`() {
             let allowed = Set(IETF.RFC.`3501`.Command.Kind.allCases)
             Self.record("IMAP.Client.init(over:allowed:access:)", expected: 1) {
@@ -48,7 +48,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client greeting`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.greeting()", expected: 32) {
@@ -58,7 +58,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client login`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.login(user:password:)", expected: 40) {
@@ -68,7 +68,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client list`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.list(reference:pattern:)", expected: 38) {
@@ -78,7 +78,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client examine`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.examine(_:)", expected: 40) {
@@ -88,7 +88,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client search`() {
             let client = IMAP.Client(over: Answer())
             let keys: [IETF.RFC.`3501`.Search.Key] = [.all]
@@ -99,7 +99,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client fetch`() {
             let client = IMAP.Client(over: Answer())
             let uids = IETF.RFC.`3501`.SequenceSet([4])
@@ -111,7 +111,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Client logout`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.logout()", expected: 38) {
