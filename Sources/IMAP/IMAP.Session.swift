@@ -144,6 +144,9 @@ extension IMAP.Session {
                 } catch {
                     switch error {
                     case .malformed(let reason): throw .malformed(reason)
+                    case .expected(let byte, let position): throw .malformed("expected \(Character(Unicode.Scalar(byte))) at \(position)")
+                    case .expectedNumber(let position): throw .malformed("expected a number at \(position)")
+                    case .expectedString(let position): throw .malformed("expected a string at \(position)")
                     }
                 }
             }

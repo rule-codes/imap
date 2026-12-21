@@ -126,6 +126,20 @@ struct `IMAP.Client Tests` {
             #expect(script.sent.isEmpty)
         }
 
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: [
+                ("* OK [ALERT\r\n", "expected ] at 11"),
+                ("* OK [UIDNEXT x] ready\r\n", "expected a number at 14"),
+                ("* 1 FETCH (BODY[] x)\r\n", "expected a string at 19"),
+            ]
+        )
+        func `an unreadable response says what was expected and where`(line: String, reason: String) async {
+            await #expect(throws: IMAP.Error.malformed(reason)) {
+                _ = try await IMAP.Client(over: Script([line])).greeting()
+            }
+        }
+
         @Test(.timeLimit(.minutes(1)))
         func `a BYE greeting is an error`() async {
             await #expect(throws: IMAP.Error.failed(.init(status: .bye, code: nil, text: "busy"))) {
