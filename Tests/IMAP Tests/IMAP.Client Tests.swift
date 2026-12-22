@@ -10,13 +10,15 @@ struct `IMAP.Client Tests` {
     final class Script: IMAP.Transport {
 
         // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
-        let state: Mutex<(replies: [[Byte]], sent: [String])>
+        let state: Mutex<(replies: [[Byte]], sent: [String], closed: Bool)>
 
         init(_ replies: [String]) {
-            state = Mutex((replies: replies.map { [Byte](utf8: $0) }, sent: []))
+            state = Mutex((replies: replies.map { [Byte](utf8: $0) }, sent: [], closed: false))
         }
 
         var sent: [String] { state.withLock { $0.sent } }
+
+        var closed: Bool { state.withLock { $0.closed } }
 
         func send(_ bytes: [Byte]) async throws(IMAP.Error) {
             state.withLock { $0.sent.append(String(decoding: bytes.map(\.bitPattern), as: UTF8.self)) }
@@ -26,7 +28,9 @@ struct `IMAP.Client Tests` {
             state.withLock { $0.replies.isEmpty ? [] : $0.replies.removeFirst() }
         }
 
-        func close() async {}
+        func close() async {
+            state.withLock { $0.closed = true }
+        }
     }
 
     @Suite
@@ -61,6 +65,21 @@ struct `IMAP.Client Tests` {
                     "A4 UID FETCH 4 (UID BODY.PEEK[])\r\n",
                 ]
             )
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `listing gives the mailboxes, and logging out closes the connection though the server says BYE`() async throws {
+            let script = Script([
+                "* LIST () \"/\" INBOX\r\n* 3 EXISTS\r\n* LIST (\\Noselect) \"/\" Archive\r\nA1 OK done\r\n",
+                "* BYE closing\r\nA2 OK done\r\n",
+            ])
+            let client = IMAP.Client(over: script)
+
+            #expect(try await client.list(reference: "", pattern: "*").map(\.mailbox.rawValue) == ["INBOX", "Archive"])
+            await client.logout()
+
+            #expect(script.sent == ["A1 LIST \"\" *\r\n", "A2 LOGOUT\r\n"])
+            #expect(script.closed)
         }
 
         @Test(.timeLimit(.minutes(1)))
