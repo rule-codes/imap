@@ -83,7 +83,7 @@ let package = Package(
             dependencies: [
                 .target(name: "IMAP"),
                 .target(name: "IMAP Network Foundation Integration"),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Network"])),
             ]
         ),
     ],
