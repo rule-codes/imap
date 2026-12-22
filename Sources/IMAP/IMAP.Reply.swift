@@ -2,7 +2,7 @@ public import IETF_RFC_3501
 
 extension IMAP {
 
-    @frozen public struct Reply: Sendable, Hashable {
+    @frozen public struct Reply: Hashable {
 
         public let data: [IETF.RFC.`3501`.Response.Data]
 
