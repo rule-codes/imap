@@ -80,7 +80,7 @@ extension IMAP.Account.Server {
     func search(_ keys: [IETF.RFC.`3501`.Search.Key]) throws(IMAP.Error) -> [UInt32] {
         try Self.quotable(.search(uid: true, keys))
         let messages = try examined()
-        let largest = messages.map(\.uid).max() ?? 0
+        let largest = messages.lazy.map(\.uid).max() ?? 0
         return messages.filter { message in keys.allSatisfy { Self.matches($0, message, largest: largest) } }.map(\.uid)
     }
 
@@ -90,7 +90,7 @@ extension IMAP.Account.Server {
     ) throws(IMAP.Error) -> [(sequence: UInt32, items: [IETF.RFC.`3501`.Fetch.Item])] {
         try Self.quotable(.fetch(uid: true, uids, attributes))
         let messages = try examined()
-        let largest = messages.map(\.uid).max() ?? 0
+        let largest = messages.lazy.map(\.uid).max() ?? 0
         var fetched: [(sequence: UInt32, items: [IETF.RFC.`3501`.Fetch.Item])] = []
         for (index, message) in messages.enumerated() where Self.contains(uids, message.uid, largest: largest) {
             var items: [IETF.RFC.`3501`.Fetch.Item] = attributes.contains(.uid) ? [] : [.uid(message.uid)]
