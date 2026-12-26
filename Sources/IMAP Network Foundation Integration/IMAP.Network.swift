@@ -3,6 +3,6 @@
 
     extension IMAP {
 
-        @frozen public enum Network {}
+        public enum Network {}
     }
 #endif
