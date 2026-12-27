@@ -56,20 +56,20 @@ extension IMAP.Account.Server {
         try Self.quotable(.examine(mailbox))
         try authenticated()
         guard
-            let index = account.mailboxes.firstIndex(where: {
+            let held = account.mailboxes.first(where: {
                 IETF.RFC.`3501`.Mailbox(rawValue: $0.name) == mailbox || (mailbox == .inbox && $0.name.uppercased() == "INBOX")
             }),
-            !account.mailboxes[index].attributes.contains(where: { $0.lowercased() == "\\noselect" })
+            !held.attributes.contains(where: { $0.lowercased() == "\\noselect" })
         else {
             state.withLock { $0.examined = nil }
             throw Self.refusal(.no, "no such mailbox")
         }
-        state.withLock { $0.examined = index }
-        let held = account.mailboxes[index]
+        let count = try Self.number(held.messages.count)
+        state.withLock { $0.examined = held.messages }
         return IMAP.Reply(
             data: [
                 .flags(["\\Answered", "\\Flagged", "\\Deleted", "\\Seen", "\\Draft"]),
-                .exists(UInt32(held.messages.count)),
+                .exists(count),
                 .recent(0),
                 .condition(.init(status: .ok, code: .uidValidity(1), text: "UIDs valid")),
             ],
@@ -92,20 +92,20 @@ extension IMAP.Account.Server {
         let messages = try examined()
         let largest = messages.lazy.map(\.uid).max() ?? 0
         var fetched: [(sequence: UInt32, items: [IETF.RFC.`3501`.Fetch.Item])] = []
-        for (index, message) in messages.enumerated() where Self.contains(uids, message.uid, largest: largest) {
+        for (sequence, message) in zip(1...UInt32.max, messages) where Self.contains(uids, message.uid, largest: largest) {
             var items: [IETF.RFC.`3501`.Fetch.Item] = attributes.contains(.uid) ? [] : [.uid(message.uid)]
             for attribute in attributes {
                 switch attribute {
                 case .uid: items.append(.uid(message.uid))
                 case .flags: items.append(.flags(message.flags))
                 case .internalDate: items.append(.internalDate(message.internalDate))
-                case .rfc822Size: items.append(.rfc822Size(UInt32(message.raw.count)))
+                case .rfc822Size: items.append(.rfc822Size(try Self.number(message.raw.count)))
                 case .body(let section, _): items.append(.body(section, origin: nil, data: Self.section(section, of: message.raw)))
                 case .envelope: throw Self.refusal(.bad, "ENVELOPE is not held in memory")
                 case .bodyStructure: throw Self.refusal(.bad, "BODYSTRUCTURE is not held in memory")
                 }
             }
-            fetched.append((sequence: UInt32(index + 1), items: items))
+            fetched.append((sequence: sequence, items: items))
         }
         return fetched
     }
@@ -118,6 +118,11 @@ extension IMAP.Account.Server {
 extension IMAP.Account.Server {
     static func refusal(_ status: IETF.RFC.`3501`.Response.Status, _ text: String) -> IMAP.Error {
         .failed(.init(status: status, code: nil, text: text))
+    }
+
+    static func number(_ count: Int) throws(IMAP.Error) -> UInt32 {
+        guard let number = UInt32(exactly: count) else { throw refusal(.no, "\(count) does not fit in 32 bits") }
+        return number
     }
 
     static func quotable(_ command: IETF.RFC.`3501`.Command) throws(IMAP.Error) {
@@ -138,8 +143,8 @@ extension IMAP.Account.Server {
 
     func examined() throws(IMAP.Error) -> [IMAP.Account.Message] {
         try authenticated()
-        guard let index = state.withLock({ $0.examined }) else { throw Self.refusal(.bad, "no mailbox examined") }
-        return account.mailboxes[index].messages
+        guard let messages = state.withLock({ $0.examined }) else { throw Self.refusal(.bad, "no mailbox examined") }
+        return messages
     }
 
     static func matches(_ name: ArraySlice<Character>, _ pattern: ArraySlice<Character>) -> Bool {
@@ -181,9 +186,9 @@ extension IMAP.Account.Server {
         case .header(let name, let value): field(name, of: message.raw, contains: value)
         case .body(let value): text(section(.text, of: message.raw), contains: value)
         case .text(let value): text(message.raw, contains: value)
-        case .since(let date): day(message.internalDate) >= day(date)
-        case .before(let date): day(message.internalDate) < day(date)
-        case .on(let date): day(message.internalDate) == day(date)
+        case .since(let date): message.internalDate.date >= date
+        case .before(let date): message.internalDate.date < date
+        case .on(let date): message.internalDate.date == date
         case .uid(let set): contains(set, message.uid, largest: largest)
         case .larger(let size): message.raw.count > Int(size)
         case .smaller(let size): message.raw.count < Int(size)
@@ -207,11 +212,13 @@ extension IMAP.Account.Server {
         let header = String(decoding: section(.header, of: raw).map(\.bitPattern), as: UTF8.self)
         var fields: [(name: String, value: String, lines: String)] = []
         for line in header.split(separator: "\r\n", omittingEmptySubsequences: true) {
-            if let first = line.first, first == " " || first == "\t", let last = fields.indices.last {
-                fields[last].value += String(line)
-                fields[last].lines += String(line) + "\r\n"
-            } else if let colon = line.firstIndex(of: ":") {
-                fields.append((name: String(line[..<colon]), value: String(line[line.index(after: colon)...]), lines: String(line) + "\r\n"))
+            let rest = line.drop { $0 != ":" }
+            if let first = line.first, first == " " || first == "\t", var field = fields.popLast() {
+                field.value += String(line)
+                field.lines += String(line) + "\r\n"
+                fields.append(field)
+            } else if !rest.isEmpty {
+                fields.append((name: String(line.prefix { $0 != ":" }), value: String(rest.dropFirst()), lines: String(line) + "\r\n"))
             }
         }
         return fields
@@ -219,33 +226,25 @@ extension IMAP.Account.Server {
 
     static func section(_ section: IETF.RFC.`3501`.Fetch.Section, of raw: [Byte]) -> [Byte] {
         let end = [Byte](utf8: "\r\n\r\n")
-        let split = raw.indices.first { raw[$0...].starts(with: end) }.map { $0 + end.count } ?? raw.count
+        var text = raw[...]
+        while !text.isEmpty, !text.starts(with: end) {
+            text = text.dropFirst().drop { $0 != end.first }
+        }
+        text = text.dropFirst(end.count)
         switch section {
         case .whole:
             return raw
 
         case .header:
-            return Array(raw[..<split])
+            return Array(raw.dropLast(text.count))
 
         case .text:
-            return Array(raw[split...])
+            return Array(text)
 
         case .headerFields(let names):
             let wanted = Set(names.map { $0.lowercased() })
             let lines = fields(of: raw).filter { wanted.contains($0.name.lowercased()) }.map(\.lines).joined()
             return [Byte](utf8: lines + "\r\n")
         }
-    }
-
-    static func day(_ internalDate: IETF.RFC.`3501`.Date.Time) -> Int {
-        day(internalDate.date)
-    }
-
-    static func day(_ date: IETF.RFC.`3501`.Date) -> Int {
-        date.year * 10_000 + number(date.month) * 100 + date.day
-    }
-
-    static func number(_ month: IETF.RFC.`3501`.Date.Month) -> Int {
-        (IETF.RFC.`3501`.Date.Month.allCases.firstIndex(of: month) ?? 0) + 1
     }
 }

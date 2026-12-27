@@ -33,6 +33,36 @@ struct `IMAP.Client Tests` {
         }
     }
 
+    final class Reentrant: IMAP.Transport {
+
+        // SAFETY: a Mutex, not an actor: each access is one synchronous step with no await inside; no atomic holds these fields.
+        let state: Mutex<(client: IMAP.Client?, replies: [[Byte]], errors: [IMAP.Error])>
+
+        init(_ replies: [String]) {
+            state = Mutex((client: nil, replies: replies.map { [Byte](utf8: $0) }, errors: []))
+        }
+
+        func send(_ bytes: [Byte]) async throws(IMAP.Error) {}
+
+        func receive() async throws(IMAP.Error) -> [Byte] {
+            if let client = state.withLock({ $0.client }) {
+                do throws(IMAP.Error) {
+                    _ = try await client.greeting()
+                } catch {
+                    state.withLock { $0.errors.append(error) }
+                }
+                do throws(IMAP.Error) {
+                    try await client.login(user: "u", password: "p")
+                } catch {
+                    state.withLock { $0.errors.append(error) }
+                }
+            }
+            return state.withLock { $0.replies.isEmpty ? [] : $0.replies.removeFirst() }
+        }
+
+        func close() async {}
+    }
+
     @Suite
     struct Unit {
 
@@ -119,6 +149,36 @@ struct `IMAP.Client Tests` {
                 try await client.login(user: "u", password: "p")
             }
         }
+        @Test(.timeLimit(.minutes(1)))
+        func `a greeting of PREAUTH is accepted`() async throws {
+            #expect(try await IMAP.Client(over: Script(["* PREAUTH hello\r\n"])).greeting() == .init(status: .preauth, code: nil, text: "hello"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `read only lets a fetch that peeks and other commands through`() async throws {
+            let script = Script(["A1 OK done\r\n", "A2 OK done\r\n"])
+            let client = IMAP.Client(over: script, access: .readOnly)
+
+            _ = try await client.fetch(IETF.RFC.`3501`.SequenceSet([1]), [.uid, .body(.whole, peek: true)])
+            _ = try await client.search([.all])
+
+            #expect(script.sent == ["A1 UID FETCH 1 (UID BODY.PEEK[])\r\n", "A2 UID SEARCH ALL\r\n"])
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a search and a fetch leave out data that answers something else`() async throws {
+            let client = IMAP.Client(
+                over: Script([
+                    "* 3 EXISTS\r\n* SEARCH 4\r\n* SEARCH 9\r\nA1 OK done\r\n",
+                    "* 3 EXISTS\r\n* 2 FETCH (UID 4)\r\nA2 OK done\r\n",
+                ])
+            )
+
+            #expect(try await client.search([.all]) == [4, 9])
+            let fetched = try await client.fetch(IETF.RFC.`3501`.SequenceSet([4]), [.uid])
+            #expect(fetched.map(\.sequence) == [2])
+            #expect(fetched.map(\.items) == [[.uid(4)]])
+        }
     }
 
     @Suite
@@ -151,6 +211,7 @@ struct `IMAP.Client Tests` {
                 ("* OK [ALERT\r\n", "expected ] at 11"),
                 ("* OK [UIDNEXT x] ready\r\n", "expected a number at 14"),
                 ("* 1 FETCH (BODY[] x)\r\n", "expected a string at 19"),
+                ("A1 HELLO\r\n", "unknown status HELLO"),
             ]
         )
         func `an unreadable response says what was expected and where`(line: String, reason: String) async {
@@ -163,6 +224,52 @@ struct `IMAP.Client Tests` {
         func `a BYE greeting is an error`() async {
             await #expect(throws: IMAP.Error.failed(.init(status: .bye, code: nil, text: "busy"))) {
                 _ = try await IMAP.Client(over: Script(["* BYE busy\r\n"])).greeting()
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a call during another call is refused, and the first goes on`() async throws {
+            let transport = Reentrant(["* OK ready\r\n", "A1 OK done\r\n"])
+            let client = IMAP.Client(over: transport)
+            transport.state.withLock { $0.client = client }
+
+            #expect(try await client.greeting().status == .ok)
+            _ = try await client.search([.all])
+
+            #expect(transport.state.withLock { $0.errors } == [.busy, .busy, .busy, .busy])
+            transport.state.withLock { $0.client = nil }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a server that shuts down during an exchange has its connection closed`() async {
+            let script = Script(["* BYE closing\r\n"])
+
+            await #expect(throws: IMAP.Error.failed(.init(status: .bye, code: nil, text: "closing"))) {
+                _ = try await IMAP.Client(over: script).examine(.inbox)
+            }
+            #expect(script.closed)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `logging out closes the connection when the server does not answer`() async {
+            let script = Script([])
+
+            await IMAP.Client(over: script).logout()
+
+            #expect(script.closed)
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: ["A2 OK done\r\n", "+ go on\r\n"])
+        func `an answer to no command that was sent is malformed`(line: String) async {
+            await #expect(throws: IMAP.Error.malformed("unexpected response while waiting for A1")) {
+                _ = try await IMAP.Client(over: Script([line])).examine(.inbox)
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a first response that is no greeting is malformed`() async {
+            await #expect(throws: IMAP.Error.malformed("expected a greeting")) {
+                _ = try await IMAP.Client(over: Script(["* 3 EXISTS\r\n"])).greeting()
             }
         }
     }
