@@ -4,7 +4,7 @@ Use this package when you want to read mail from an IMAP server: log in, list an
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -12,6 +12,20 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "IMAP", package: "imap")`
 - `.product(name: "IMAP Network Foundation Integration", package: "imap")`
 - `.product(name: "IMAP Test Support", package: "imap")`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
+
+`.product(name: "Path", package: "path.swift", moduleAliases: ["Path": "MXPath"])`
+
+Module `Path` here has the same name as the one of mxcl/swift-sh, and no alias is known to build both into one app.
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
