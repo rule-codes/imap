@@ -6,14 +6,14 @@ extension IMAP {
 
         public var password: String
 
-        public var greeting: IETF.RFC.`3501`.Response.Condition
+        public var greeting: IETF.RFC.`9051`.Response.Condition
 
         public var mailboxes: [IMAP.Account.Mailbox]
 
         public init(
             user: String,
             password: String,
-            greeting: IETF.RFC.`3501`.Response.Condition = .init(status: .ok, code: nil, text: "ready"),
+            greeting: IETF.RFC.`9051`.Response.Condition = .init(status: .ok, code: nil, text: "ready"),
             mailboxes: [IMAP.Account.Mailbox]
         ) {
             self.user = user

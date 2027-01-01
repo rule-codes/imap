@@ -1,5 +1,5 @@
 import Byte
-import IETF_RFC_3501
+import IETF_RFC_9051
 import IMAP
 import IMAP_Test_Support
 import Interface
@@ -12,7 +12,7 @@ struct `IMAP.Client.holding Tests` {
 
     static func message(_ uid: UInt32, _ date: String, from: String, subject: String, body: String = "Hello.") -> IMAP.Account.Message {
         let raw = "Message-ID: <\(uid)@example.com>\r\nFrom: \(from)\r\nSubject: \(subject)\r\n folded\r\nTo: me@example.com\r\n\r\n\(body)\r\n"
-        guard let time = IETF.RFC.`3501`.Date.Time(parsing: date) else { preconditionFailure("invalid date-time \(date)") }
+        guard let time = IETF.RFC.`9051`.Date.Time(parsing: date) else { preconditionFailure("invalid date-time \(date)") }
         return IMAP.Account.Message(uid: uid, internalDate: time, raw: [Byte](utf8: raw))
     }
 
@@ -53,12 +53,12 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.search([.since(.init(year: 2026, month: .october, day: 9))]) == [3])
             #expect(try await client.search([.header("Message-ID", "<5@example.com>")]) == [5])
 
-            let fetched = try await client.fetch(IETF.RFC.`3501`.SequenceSet([5]), [.internalDate, .body(.headerFields(["SUBJECT"]), peek: true)])
+            let fetched = try await client.fetch(IETF.RFC.`9051`.SequenceSet([5]), [.internalDate, .body(.headerFields(["SUBJECT"]), peek: true)])
             #expect(fetched.map(\.sequence) == [2])
             #expect(
                 fetched.first?.items == [
                     .uid(5),
-                    .internalDate(IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100")!),
+                    .internalDate(IETF.RFC.`9051`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100")!),
                     .body(.headerFields(["SUBJECT"]), origin: nil, data: [Byte](utf8: "Subject: Statement\r\n folded\r\n\r\n")),
                 ]
             )
@@ -103,9 +103,9 @@ struct `IMAP.Client.holding Tests` {
                 (.not(.uid(.init([5]))), [3]),
                 (.or(.from("shop"), .from("bank")), [3, 5]),
                 (.and([.from("shop"), .subject("Statement")]), []),
-            ] as [(IETF.RFC.`3501`.Search.Key, [UInt32])]
+            ] as [(IETF.RFC.`9051`.Search.Key, [UInt32])]
         )
-        func `a search key finds the messages it describes`(key: IETF.RFC.`3501`.Search.Key, uids: [UInt32]) async throws {
+        func `a search key finds the messages it describes`(key: IETF.RFC.`9051`.Search.Key, uids: [UInt32]) async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
 
@@ -124,7 +124,7 @@ struct `IMAP.Client.holding Tests` {
         func `larger and smaller leave out a message of exactly that size`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
-            let size = UInt32(`IMAP.Client.holding Tests`.message(3, "16-Oct-2026 08:00:00 +0200", from: "Shop <orders@shop.example>", subject: "Order").raw.count)
+            let size = UInt64(`IMAP.Client.holding Tests`.message(3, "16-Oct-2026 08:00:00 +0200", from: "Shop <orders@shop.example>", subject: "Order").raw.count)
 
             #expect(try await client.search([.uid(.init([3])), .larger(size)]).isEmpty)
             #expect(try await client.search([.uid(.init([3])), .smaller(size)]).isEmpty)
@@ -140,7 +140,6 @@ struct `IMAP.Client.holding Tests` {
                 try await client.examine(.inbox).data == [
                     .flags(["\\Answered", "\\Flagged", "\\Deleted", "\\Seen", "\\Draft"]),
                     .exists(2),
-                    .recent(0),
                     .condition(.init(status: .ok, code: .uidValidity(1), text: "UIDs valid")),
                 ]
             )
@@ -150,7 +149,7 @@ struct `IMAP.Client.holding Tests` {
         func `a fetch gives each attribute asked for, in order`() async throws {
             var account = `IMAP.Client.holding Tests`.account
             let raw = "Subject: Hi\r\n there\r\nnot a field\r\nTo: me\r\n\r\nBody\r\n\r\nmore"
-            guard let time = IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
+            guard let time = IETF.RFC.`9051`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
             account.mailboxes = [
                 .init("inbox", messages: [.init(uid: 7, internalDate: time, flags: ["\\Seen"], raw: [Byte](utf8: raw))])
             ]
@@ -171,7 +170,7 @@ struct `IMAP.Client.holding Tests` {
                 fetched.first?.items == [
                     .flags(["\\Seen"]),
                     .uid(7),
-                    .rfc822Size(UInt32(raw.utf8.count)),
+                    .rfc822Size(UInt64(raw.utf8.count)),
                     .body(.whole, origin: nil, data: [Byte](utf8: raw)),
                     .body(.header, origin: nil, data: [Byte](utf8: "Subject: Hi\r\n there\r\nnot a field\r\nTo: me\r\n\r\n")),
                     .body(.text, origin: nil, data: [Byte](utf8: "Body\r\n\r\nmore")),
@@ -198,7 +197,7 @@ struct `IMAP.Client.holding Tests` {
         func `wrong credentials are refused`() async throws {
             let client = IMAP.Client.holding(`IMAP.Client.holding Tests`.account)
 
-            await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .other("AUTHENTICATIONFAILED"), text: "invalid credentials"))) {
+            await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .authenticationFailed, text: "invalid credentials"))) {
                 try await client.login(user: "me@example.com", password: "wrong")
             }
         }
@@ -226,7 +225,7 @@ struct `IMAP.Client.holding Tests` {
             let client = try await `IMAP.Client.holding Tests`.client()
 
             await #expect(throws: IMAP.Error.failed(.init(status: .no, code: nil, text: "no such mailbox"))) {
-                _ = try await client.examine(IETF.RFC.`3501`.Mailbox(rawValue: "[Gmail]"))
+                _ = try await client.examine(IETF.RFC.`9051`.Mailbox(rawValue: "[Gmail]"))
             }
         }
 
@@ -279,7 +278,7 @@ struct `IMAP.Client.holding Tests` {
 
         @Test(.hang, arguments: [("you@example.com", "secret"), ("me@example.com", "wrong")])
         func `a wrong user or a wrong password is refused`(user: String, password: String) async {
-            await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .other("AUTHENTICATIONFAILED"), text: "invalid credentials"))) {
+            await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .authenticationFailed, text: "invalid credentials"))) {
                 try await IMAP.Client.holding(`IMAP.Client.holding Tests`.account).login(user: user, password: password)
             }
         }
@@ -318,7 +317,7 @@ struct `IMAP.Client.holding Tests` {
                 _ = try await client.list(reference: "", pattern: "café")
             }
             await #expect(throws: IMAP.Error.unquotable("café")) {
-                _ = try await client.examine(IETF.RFC.`3501`.Mailbox(rawValue: "café"))
+                _ = try await client.examine(IETF.RFC.`9051`.Mailbox(rawValue: "café"))
             }
             _ = try await client.examine(.inbox)
             await #expect(throws: IMAP.Error.unquotable("invalid header field")) {
@@ -332,7 +331,7 @@ struct `IMAP.Client.holding Tests` {
             _ = try await client.examine(.inbox)
 
             await #expect(throws: IMAP.Error.failed(.init(status: .no, code: nil, text: "no such mailbox"))) {
-                _ = try await client.examine(IETF.RFC.`3501`.Mailbox(rawValue: "Nowhere"))
+                _ = try await client.examine(IETF.RFC.`9051`.Mailbox(rawValue: "Nowhere"))
             }
             await #expect(throws: IMAP.Error.failed(.init(status: .bad, code: nil, text: "no mailbox examined"))) {
                 _ = try await client.search([.all])
@@ -344,9 +343,9 @@ struct `IMAP.Client.holding Tests` {
             arguments: [
                 (.envelope, "ENVELOPE is not held in memory"),
                 (.bodyStructure, "BODYSTRUCTURE is not held in memory"),
-            ] as [(IETF.RFC.`3501`.Fetch.Attribute, String)]
+            ] as [(IETF.RFC.`9051`.Fetch.Attribute, String)]
         )
-        func `an attribute that is not held is refused`(attribute: IETF.RFC.`3501`.Fetch.Attribute, text: String) async throws {
+        func `an attribute that is not held is refused`(attribute: IETF.RFC.`9051`.Fetch.Attribute, text: String) async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
 
@@ -358,7 +357,7 @@ struct `IMAP.Client.holding Tests` {
         @Test(.hang)
         func `a mailbox without messages finds and fetches nothing`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
-            _ = try await client.examine(IETF.RFC.`3501`.Mailbox(rawValue: "Archive/2026"))
+            _ = try await client.examine(IETF.RFC.`9051`.Mailbox(rawValue: "Archive/2026"))
 
             #expect(try await client.search([.all]).isEmpty)
             #expect(try await client.fetch(.all, [.uid]).isEmpty)
@@ -367,7 +366,7 @@ struct `IMAP.Client.holding Tests` {
         @Test(.hang)
         func `a message without an empty line is all header`() async throws {
             var account = `IMAP.Client.holding Tests`.account
-            guard let time = IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
+            guard let time = IETF.RFC.`9051`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
             account.mailboxes = [.init("INBOX", messages: [.init(uid: 1, internalDate: time, raw: [Byte](utf8: " folded\r\nSubject: Hi"))])]
             let client = IMAP.Client.holding(account)
             try await client.login(user: "me@example.com", password: "secret")
@@ -395,7 +394,7 @@ struct `IMAP.Client.holding Tests` {
         )
         func `the first empty line ends the header`(raw: String, header: String, text: String) async throws {
             var account = `IMAP.Client.holding Tests`.account
-            guard let time = IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
+            guard let time = IETF.RFC.`9051`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
             account.mailboxes = [.init("INBOX", messages: [.init(uid: 1, internalDate: time, raw: [Byte](utf8: raw))])]
             let client = IMAP.Client.holding(account)
             try await client.login(user: "me@example.com", password: "secret")

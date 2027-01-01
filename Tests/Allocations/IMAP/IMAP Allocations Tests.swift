@@ -1,7 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Byte
-    import IETF_RFC_3501
+    import IETF_RFC_9051
     import IMAP
     import Synchronization
     import Testing
@@ -34,7 +34,7 @@
 
         @Test
         func `Client from a connection`() {
-            let allowed = Set(IETF.RFC.`3501`.Command.Kind.allCases)
+            let allowed = Set(IETF.RFC.`9051`.Command.Kind.allCases)
             Self.record("IMAP.Client.init(over:allowed:access:)", expected: 1) {
                 Benchmark.consume(IMAP.Client(over: Silent(), allowed: allowed, access: .readOnly))
             }
@@ -42,8 +42,8 @@
 
         @Test
         func `Reply from data and a completion`() {
-            let data: [IETF.RFC.`3501`.Response.Data] = []
-            let completion = IETF.RFC.`3501`.Response.Condition(status: .ok, code: nil, text: "done")
+            let data: [IETF.RFC.`9051`.Response.Data] = []
+            let completion = IETF.RFC.`9051`.Response.Condition(status: .ok, code: nil, text: "done")
             Self.record("IMAP.Reply.init(data:completion:)", expected: 0) {
                 Benchmark.consume(IMAP.Reply(data: data, completion: completion))
             }
@@ -92,7 +92,7 @@
         @Test
         func `Client search`() {
             let client = IMAP.Client(over: Answer())
-            let keys: [IETF.RFC.`3501`.Search.Key] = [.all]
+            let keys: [IETF.RFC.`9051`.Search.Key] = [.all]
             Self.record("IMAP.Client.search(_:)", expected: 41) {
                 do throws(IMAP.Error) {
                     Benchmark.consume(try await client.search(keys))
@@ -103,8 +103,8 @@
         @Test
         func `Client fetch`() {
             let client = IMAP.Client(over: Answer())
-            let uids = IETF.RFC.`3501`.SequenceSet([4])
-            let attributes: [IETF.RFC.`3501`.Fetch.Attribute] = [.uid]
+            let uids = IETF.RFC.`9051`.SequenceSet([4])
+            let attributes: [IETF.RFC.`9051`.Fetch.Attribute] = [.uid]
             Self.record("IMAP.Client.fetch(_:_:)", expected: 42) {
                 do throws(IMAP.Error) {
                     Benchmark.consume(try await client.fetch(uids, attributes))

@@ -1,3 +1,4 @@
+import IETF_RFC_3501
 import IMAP
 import Synchronization
 
@@ -16,7 +17,7 @@ extension IMAP.Account {
 }
 
 extension IMAP.Account.Server {
-    func greeting() throws(IMAP.Error) -> IETF.RFC.`3501`.Response.Condition {
+    func greeting() throws(IMAP.Error) -> IETF.RFC.`9051`.Response.Condition {
         let greeting = account.greeting
         switch greeting.status {
         case .ok:
@@ -38,26 +39,26 @@ extension IMAP.Account.Server {
         guard !current.out else { throw .closed }
         guard !current.authenticated else { throw Self.refusal(.bad, "already authenticated") }
         guard user == account.user, password == account.password else {
-            throw .failed(.init(status: .no, code: .other("AUTHENTICATIONFAILED"), text: "invalid credentials"))
+            throw .failed(.init(status: .no, code: .authenticationFailed, text: "invalid credentials"))
         }
         state.withLock { $0.authenticated = true }
     }
 
-    func list(reference: String, pattern: String) throws(IMAP.Error) -> [IETF.RFC.`3501`.Response.List] {
+    func list(reference: String, pattern: String) throws(IMAP.Error) -> [IETF.RFC.`9051`.Response.List] {
         try Self.quotable(.list(reference: reference, pattern: pattern))
         try authenticated()
         let wanted = Array(reference + pattern)
         return account.mailboxes
             .filter { Self.matches(Array($0.name), wanted) }
-            .map { IETF.RFC.`3501`.Response.List(attributes: $0.attributes, delimiter: "/", mailbox: IETF.RFC.`3501`.Mailbox(rawValue: $0.name)) }
+            .map { IETF.RFC.`9051`.Response.List(attributes: $0.attributes, delimiter: "/", mailbox: IETF.RFC.`9051`.Mailbox(rawValue: $0.name)) }
     }
 
-    func examine(_ mailbox: IETF.RFC.`3501`.Mailbox) throws(IMAP.Error) -> IMAP.Reply {
+    func examine(_ mailbox: IETF.RFC.`9051`.Mailbox) throws(IMAP.Error) -> IMAP.Reply {
         try Self.quotable(.examine(mailbox))
         try authenticated()
         guard
             let held = account.mailboxes.first(where: {
-                IETF.RFC.`3501`.Mailbox(rawValue: $0.name) == mailbox || (mailbox == .inbox && $0.name.uppercased() == "INBOX")
+                IETF.RFC.`9051`.Mailbox(rawValue: $0.name) == mailbox || (mailbox == .inbox && $0.name.uppercased() == "INBOX")
             }),
             !held.attributes.contains(where: { $0.lowercased() == "\\noselect" })
         else {
@@ -70,14 +71,13 @@ extension IMAP.Account.Server {
             data: [
                 .flags(["\\Answered", "\\Flagged", "\\Deleted", "\\Seen", "\\Draft"]),
                 .exists(count),
-                .recent(0),
                 .condition(.init(status: .ok, code: .uidValidity(1), text: "UIDs valid")),
             ],
             completion: .init(status: .ok, code: .readOnly, text: "EXAMINE completed")
         )
     }
 
-    func search(_ keys: [IETF.RFC.`3501`.Search.Key]) throws(IMAP.Error) -> [UInt32] {
+    func search(_ keys: [IETF.RFC.`9051`.Search.Key]) throws(IMAP.Error) -> [UInt32] {
         try Self.quotable(.search(uid: true, keys))
         let messages = try examined()
         let largest = messages.lazy.map(\.uid).max() ?? 0
@@ -85,24 +85,25 @@ extension IMAP.Account.Server {
     }
 
     func fetch(
-        _ uids: IETF.RFC.`3501`.SequenceSet,
-        _ attributes: [IETF.RFC.`3501`.Fetch.Attribute]
-    ) throws(IMAP.Error) -> [(sequence: UInt32, items: [IETF.RFC.`3501`.Fetch.Item])] {
+        _ uids: IETF.RFC.`9051`.SequenceSet,
+        _ attributes: [IETF.RFC.`9051`.Fetch.Attribute]
+    ) throws(IMAP.Error) -> [(sequence: UInt32, items: [IETF.RFC.`9051`.Fetch.Item])] {
         try Self.quotable(.fetch(uid: true, uids, attributes))
         let messages = try examined()
         let largest = messages.lazy.map(\.uid).max() ?? 0
-        var fetched: [(sequence: UInt32, items: [IETF.RFC.`3501`.Fetch.Item])] = []
+        var fetched: [(sequence: UInt32, items: [IETF.RFC.`9051`.Fetch.Item])] = []
         for (sequence, message) in zip(1...UInt32.max, messages) where Self.contains(uids, message.uid, largest: largest) {
-            var items: [IETF.RFC.`3501`.Fetch.Item] = attributes.contains(.uid) ? [] : [.uid(message.uid)]
+            var items: [IETF.RFC.`9051`.Fetch.Item] = attributes.contains(.uid) ? [] : [.uid(message.uid)]
             for attribute in attributes {
                 switch attribute {
                 case .uid: items.append(.uid(message.uid))
                 case .flags: items.append(.flags(message.flags))
                 case .internalDate: items.append(.internalDate(message.internalDate))
-                case .rfc822Size: items.append(.rfc822Size(try Self.number(message.raw.count)))
+                case .rfc822Size: items.append(.rfc822Size(UInt64(message.raw.count)))
                 case .body(let section, _): items.append(.body(section, origin: nil, data: Self.section(section, of: message.raw)))
                 case .envelope: throw Self.refusal(.bad, "ENVELOPE is not held in memory")
                 case .bodyStructure: throw Self.refusal(.bad, "BODYSTRUCTURE is not held in memory")
+                case .binary, .binarySize: throw Self.refusal(.bad, "BINARY is not held in memory")
                 }
             }
             fetched.append((sequence: sequence, items: items))
@@ -116,7 +117,7 @@ extension IMAP.Account.Server {
 }
 
 extension IMAP.Account.Server {
-    static func refusal(_ status: IETF.RFC.`3501`.Response.Status, _ text: String) -> IMAP.Error {
+    static func refusal(_ status: IETF.RFC.`9051`.Response.Status, _ text: String) -> IMAP.Error {
         .failed(.init(status: status, code: nil, text: text))
     }
 
@@ -125,9 +126,10 @@ extension IMAP.Account.Server {
         return number
     }
 
-    static func quotable(_ command: IETF.RFC.`3501`.Command) throws(IMAP.Error) {
+    static func quotable(_ command: IETF.RFC.`9051`.Command) throws(IMAP.Error) {
+        let translated = try IETF.RFC.`3501`.Command(command)
         do throws(IETF.RFC.`3501`.Command.Error) {
-            _ = try [Byte](command, tag: IETF.RFC.`3501`.Tag(rawValue: "A0"))
+            _ = try [Byte](translated, tag: IETF.RFC.`3501`.Tag(rawValue: "A0"))
         } catch {
             switch error {
             case .unquotable(let value): throw .unquotable(value)
@@ -168,7 +170,7 @@ extension IMAP.Account.Server {
         matches(name[...], pattern[...])
     }
 
-    static func contains(_ set: IETF.RFC.`3501`.SequenceSet, _ uid: UInt32, largest: UInt32) -> Bool {
+    static func contains(_ set: IETF.RFC.`9051`.SequenceSet, _ uid: UInt32, largest: UInt32) -> Bool {
         set.ranges.contains { range in
             let upper = range.upper ?? largest
             return min(range.lower, upper) <= uid && uid <= max(range.lower, upper)
@@ -177,7 +179,7 @@ extension IMAP.Account.Server {
 }
 
 extension IMAP.Account.Server {
-    static func matches(_ key: IETF.RFC.`3501`.Search.Key, _ message: IMAP.Account.Message, largest: UInt32) -> Bool {
+    static func matches(_ key: IETF.RFC.`9051`.Search.Key, _ message: IMAP.Account.Message, largest: UInt32) -> Bool {
         switch key {
         case .all: true
         case .from(let value): field("From", of: message.raw, contains: value)
@@ -190,8 +192,8 @@ extension IMAP.Account.Server {
         case .before(let date): message.internalDate.date < date
         case .on(let date): message.internalDate.date == date
         case .uid(let set): contains(set, message.uid, largest: largest)
-        case .larger(let size): message.raw.count > Int(size)
-        case .smaller(let size): message.raw.count < Int(size)
+        case .larger(let size): UInt64(message.raw.count) > size
+        case .smaller(let size): UInt64(message.raw.count) < size
         case .not(let inner): !matches(inner, message, largest: largest)
         case .or(let left, let right): matches(left, message, largest: largest) || matches(right, message, largest: largest)
         case .and(let keys): keys.allSatisfy { matches($0, message, largest: largest) }
@@ -224,7 +226,7 @@ extension IMAP.Account.Server {
         return fields
     }
 
-    static func section(_ section: IETF.RFC.`3501`.Fetch.Section, of raw: [Byte]) -> [Byte] {
+    static func section(_ section: IETF.RFC.`9051`.Fetch.Section, of raw: [Byte]) -> [Byte] {
         let end = [Byte](utf8: "\r\n\r\n")
         var text = raw[...]
         while !text.isEmpty, !text.starts(with: end) {
