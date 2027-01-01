@@ -32,7 +32,7 @@
             func close() async {}
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client from a connection`() {
             let allowed = Set(IETF.RFC.`3501`.Command.Kind.allCases)
             Self.record("IMAP.Client.init(over:allowed:access:)", expected: 1) {
@@ -40,7 +40,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Reply from data and a completion`() {
             let data: [IETF.RFC.`3501`.Response.Data] = []
             let completion = IETF.RFC.`3501`.Response.Condition(status: .ok, code: nil, text: "done")
@@ -49,7 +49,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client greeting`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.greeting()", expected: 32) {
@@ -59,7 +59,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client login`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.login(user:password:)", expected: 40) {
@@ -69,7 +69,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client list`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.list(reference:pattern:)", expected: 38) {
@@ -79,7 +79,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client examine`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.examine(_:)", expected: 40) {
@@ -89,7 +89,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client search`() {
             let client = IMAP.Client(over: Answer())
             let keys: [IETF.RFC.`3501`.Search.Key] = [.all]
@@ -100,7 +100,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client fetch`() {
             let client = IMAP.Client(over: Answer())
             let uids = IETF.RFC.`3501`.SequenceSet([4])
@@ -112,7 +112,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Client logout`() {
             let client = IMAP.Client(over: Answer())
             Self.record("IMAP.Client.logout()", expected: 38) {

@@ -34,6 +34,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3501", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -65,6 +66,7 @@ let package = Package(
                 .target(name: "IMAP"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -76,6 +78,7 @@ let package = Package(
                 .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Interface Test Support", package: "interface"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -84,6 +87,7 @@ let package = Package(
                 .target(name: "IMAP"),
                 .target(name: "IMAP Network Foundation Integration"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Network"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Network"])),
             ]
         ),
     ],

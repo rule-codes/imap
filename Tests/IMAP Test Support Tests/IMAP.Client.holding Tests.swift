@@ -4,6 +4,7 @@ import IMAP
 import IMAP_Test_Support
 import Interface
 import Interface_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Suite
@@ -41,7 +42,7 @@ struct `IMAP.Client.holding Tests` {
     @Suite
     struct Unit {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a session greets, logs in, lists, examines, searches and fetches`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -64,7 +65,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.fetch(.all, [.uid]).map(\.items) == [[.uid(3)], [.uid(5)]])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a recording of the in-memory client names each call`() async throws {
             let recording = Interface.Recording<IMAP.Client.Call>()
             let client = IMAP.Client(answering: Interface.Recorded(.holding(`IMAP.Client.holding Tests`.account), in: recording))
@@ -77,7 +78,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(recording.calls == [.greeting(), .login(user: "me@example.com", password: "secret"), .examine(.inbox), .logout()])
         }
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 (.all, [3, 5]),
                 (.from("SHOP"), [3]),
@@ -111,7 +112,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.search([key]) == uids)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `several search keys must all hold`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
@@ -119,7 +120,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.search([.to("me"), .from("bank")]) == [5])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `larger and smaller leave out a message of exactly that size`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
@@ -131,7 +132,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.search([.uid(.init([3])), .smaller(size + 1)]) == [3])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `examining states what the mailbox holds`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -145,7 +146,7 @@ struct `IMAP.Client.holding Tests` {
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a fetch gives each attribute asked for, in order`() async throws {
             var account = `IMAP.Client.holding Tests`.account
             let raw = "Subject: Hi\r\n there\r\nnot a field\r\nTo: me\r\n\r\nBody\r\n\r\nmore"
@@ -179,7 +180,7 @@ struct `IMAP.Client.holding Tests` {
             )
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a greeting of PREAUTH needs no login`() async throws {
             var account = `IMAP.Client.holding Tests`.account
             account.greeting = .init(status: .preauth, code: nil, text: "welcome back")
@@ -193,7 +194,7 @@ struct `IMAP.Client.holding Tests` {
     @Suite
     struct `Edge Case` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `wrong credentials are refused`() async throws {
             let client = IMAP.Client.holding(`IMAP.Client.holding Tests`.account)
 
@@ -202,7 +203,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a read before login is refused`() async {
             let client = IMAP.Client.holding(`IMAP.Client.holding Tests`.account)
 
@@ -211,7 +212,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a search before examine is refused`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -220,7 +221,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a mailbox that cannot be selected is not examined`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -229,7 +230,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `percent does not match across the delimiter`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -237,7 +238,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.list(reference: "Archive/", pattern: "%").map(\.mailbox.rawValue) == ["Archive/2026"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an unquotable value is refused as the live client refuses it`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
@@ -247,7 +248,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a greeting of BYE is an error`() async {
             var account = `IMAP.Client.holding Tests`.account
             account.greeting = .init(status: .bye, code: nil, text: "go away")
@@ -257,7 +258,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a call after logout finds the connection closed`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             await client.logout()
@@ -267,7 +268,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a date at the edge of Int is compared, not a crash`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
@@ -276,14 +277,14 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.search([.since(.init(year: Int.min, month: .january, day: Int.min))]) == [3, 5])
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [("you@example.com", "secret"), ("me@example.com", "wrong")])
+        @Test(.hang, arguments: [("you@example.com", "secret"), ("me@example.com", "wrong")])
         func `a wrong user or a wrong password is refused`(user: String, password: String) async {
             await #expect(throws: IMAP.Error.failed(.init(status: .no, code: .other("AUTHENTICATIONFAILED"), text: "invalid credentials"))) {
                 try await IMAP.Client.holding(`IMAP.Client.holding Tests`.account).login(user: user, password: password)
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a second login is refused`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -292,7 +293,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a login after a greeting of BYE finds the connection closed`() async {
             var account = `IMAP.Client.holding Tests`.account
             account.greeting = .init(status: .bye, code: nil, text: "go away")
@@ -306,7 +307,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `every command refuses a value that cannot be quoted`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
 
@@ -325,7 +326,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an examine that fails leaves no mailbox examined`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(.inbox)
@@ -339,7 +340,7 @@ struct `IMAP.Client.holding Tests` {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 (.envelope, "ENVELOPE is not held in memory"),
                 (.bodyStructure, "BODYSTRUCTURE is not held in memory"),
@@ -354,7 +355,7 @@ struct `IMAP.Client.holding Tests` {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a mailbox without messages finds and fetches nothing`() async throws {
             let client = try await `IMAP.Client.holding Tests`.client()
             _ = try await client.examine(IETF.RFC.`3501`.Mailbox(rawValue: "Archive/2026"))
@@ -363,7 +364,7 @@ struct `IMAP.Client.holding Tests` {
             #expect(try await client.fetch(.all, [.uid]).isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a message without an empty line is all header`() async throws {
             var account = `IMAP.Client.holding Tests`.account
             guard let time = IETF.RFC.`3501`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100") else { preconditionFailure("invalid date-time") }
@@ -383,7 +384,7 @@ struct `IMAP.Client.holding Tests` {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("", "", ""),
                 ("\r\n\r\n", "\r\n\r\n", ""),
@@ -410,7 +411,7 @@ struct `IMAP.Client.holding Tests` {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("INBOX", ["INBOX"]),
                 ("INBO", []),

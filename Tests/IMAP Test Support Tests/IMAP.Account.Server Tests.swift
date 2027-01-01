@@ -1,5 +1,6 @@
 import IETF_RFC_3501
 import IMAP
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import IMAP_Test_Support
@@ -10,7 +11,7 @@ struct `IMAP.Account.Server Tests` {
     @Suite
     struct `Edge Case` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a count that IMAP cannot state in 32 bits is refused`() throws {
             #expect(try IMAP.Account.Server.number(0) == 0)
             #expect(try IMAP.Account.Server.number(4_294_967_295) == .max)
