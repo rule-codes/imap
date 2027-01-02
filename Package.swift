@@ -53,6 +53,7 @@ let package = Package(
                 .target(name: "IMAP"),
                 .product(name: "Byte Test Support", package: "byte"),
                 .product(name: "IETF RFC 3501", package: "ietf-rfc-3501"),
+                .product(name: "IETF RFC 9051", package: "ietf-rfc-9051"),
             ]
         ),
         .target(

@@ -20,11 +20,11 @@ extension IMAP.Script {
     public var closed: Bool { state.withLock { $0.closed } }
 
     public func send(_ bytes: [Byte]) async throws(IMAP.Error) {
-        state.withLock { $0.sent.append(String(decoding: bytes.map(\.bitPattern), as: UTF8.self)) }
+        state.withLock { $0.sent.append(String(decoding: bytes, as: UTF8.self)) }
     }
 
     public func receive() async throws(IMAP.Error) -> [Byte] {
-        state.withLock { $0.replies.isEmpty ? [] : $0.replies.removeFirst() }
+        state.withLock { $0.closed || $0.replies.isEmpty ? [] : $0.replies.removeFirst() }
     }
 
     public func close() async {
