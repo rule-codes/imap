@@ -207,11 +207,11 @@ extension IMAP.Account.Server {
     }
 
     static func text(_ bytes: [Byte], contains value: String) -> Bool {
-        String(decoding: bytes.map(\.bitPattern), as: UTF8.self).lowercased().contains(value.lowercased())
+        String(decoding: bytes, as: UTF8.self).lowercased().contains(value.lowercased())
     }
 
     static func fields(of raw: [Byte]) -> [(name: String, value: String, lines: String)] {
-        let header = String(decoding: section(.header, of: raw).map(\.bitPattern), as: UTF8.self)
+        let header = String(decoding: section(.header, of: raw), as: UTF8.self)
         var fields: [(name: String, value: String, lines: String)] = []
         for line in header.split(separator: "\r\n", omittingEmptySubsequences: true) {
             let rest = line.drop { $0 != ":" }
