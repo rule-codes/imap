@@ -230,8 +230,8 @@ extension IMAP.Session {
         if revision == .rev1 {
             do throws(IETF.RFC.`3501`.Response.Error) {
                 switch try IETF.RFC.`3501`.Response(binary: bytes) {
-                case .untagged(.condition), .tagged, .continuation: break
-                case .untagged(let data): return .untagged(.init(data))
+                case .untagged(let data): if let data = IETF.RFC.`9051`.Response.Data(data) { return .untagged(data) }
+                case .tagged, .continuation: break
                 }
             } catch {
                 switch error {

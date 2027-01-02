@@ -250,6 +250,24 @@ struct `IMAP.Client Tests` {
     struct `Edge Case` {
 
         @Test(.hang)
+        func `an IMAP4rev1 server's date of arrival is read as IMAP4rev2's`() async throws {
+            let client = IMAP.Client(
+                over: IMAP.Script([
+                    "* OK ready\r\n",
+                    "A1 OK [CAPABILITY IMAP4rev1] logged in\r\n",
+                    "* 1 FETCH (UID 4 INTERNALDATE \" 8-Oct-2026 23:30:00 -0100\")\r\nA2 OK done\r\n",
+                ])
+            )
+            _ = try await client.greeting()
+            try await client.login(user: "u", password: "p")
+
+            let fetched = try await client.fetch(IETF.RFC.`9051`.SequenceSet([4]), [.uid, .internalDate])
+
+            let time = try #require(IETF.RFC.`9051`.Date.Time(parsing: " 8-Oct-2026 23:30:00 -0100"))
+            #expect(fetched.first?.items == [.uid(4), .internalDate(time)])
+        }
+
+        @Test(.hang)
         func `a server that refuses ENABLE is read as IMAP4rev1`() async throws {
             let script = IMAP.Script([
                 `IMAP.Client Tests`.greeting,

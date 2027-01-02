@@ -3,9 +3,9 @@ import IETF_RFC_9051
 
 extension IETF.RFC.`9051`.Response.Data {
 
-    init(_ data: IETF.RFC.`3501`.Response.Data) {
+    init?(_ data: IETF.RFC.`3501`.Response.Data) {
         switch data {
-        case .condition(let condition): self = .condition(.init(status: .init(condition.status), code: nil, text: condition.text))
+        case .condition: return nil
         case .capability(let names): self = .capability(names)
         case .list(let list): self = .list(.init(attributes: list.attributes, delimiter: list.delimiter, mailbox: .init(rawValue: list.mailbox.rawValue)))
         case .flags(let flags): self = .flags(flags)
